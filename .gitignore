@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+screener/data/raw/
+screener/data/refresh.log
+screener/data/build.log
+.gitignore.bak
+*.zip
+.DS_Store

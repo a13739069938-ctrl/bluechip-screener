@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>蓝筹股策略筛选面板 · 龟龟三因子</title>
+<style>
+  :root{
+    --bg:#f2f5f7; --card:#ffffff; --ink:#18222e; --muted:#69788a;
+    --line:#e2e8ee; --brand:#0d6b60; --brand-2:#12907f; --soft:#e8f3f1;
+    --good:#0d7a55; --warn:#b45309; --bad:#b3261e;
+    --shadow:0 1px 2px rgba(18,32,48,.06),0 8px 24px rgba(18,32,48,.06);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:13px;line-height:1.55;
+  }
+  header{padding:18px 26px 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{margin:0;font-size:20px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:12px;margin-top:4px}
+  .head-right{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--brand-2);display:inline-block;margin-right:6px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    padding:6px 12px;border-radius:8px;font-size:12px;transition:.15s;
+  }
+  .btn:hover{border-color:var(--brand);color:var(--brand)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-2);color:#fff}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .strategy{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:6px 26px 14px}
+  .s-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow)}
+  .s-card h3{margin:0 0 2px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .s-card .no{
+    width:19px;height:19px;border-radius:6px;background:var(--soft);color:var(--brand);
+    display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700
+  }
+  .s-card .formula{font-size:12px;color:var(--muted);margin-top:6px}
+  .s-card .hint{font-size:11.5px;color:#8a97a6;margin-top:6px;display:none;border-top:1px dashed var(--line);padding-top:6px}
+  .s-card.open .hint{display:block}
+  .s-card .toggle{font-size:11px;color:var(--brand);cursor:pointer;margin-top:6px;user-select:none}
+
+  .path{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 26px 14px;
+        background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 14px;box-shadow:var(--shadow)}
+  .path .st{font-size:11.5px;color:#42505f}
+  .path .st b{color:var(--brand);margin-right:4px}
+  .path .ar{color:#b9c4cf;font-size:12px}
+
+  main{display:grid;grid-template-columns:272px 1fr;gap:14px;padding:0 26px 26px;align-items:start}
+  main > section,main > aside,.table-card{min-width:0}
+  aside{position:sticky;top:12px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px}
+  .panel + .panel{margin-top:12px}
+  .panel h2{margin:0 0 10px;font-size:12px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  .field{margin-bottom:10px}
+  .field label{display:flex;align-items:baseline;gap:6px;font-size:12px;color:#3d4a5a;margin-bottom:4px}
+  .field label b{color:var(--brand);font-weight:600}
+  .field input[type=number],.field input[type=text],.field select{
+    width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px;
+    font-family:inherit;color:var(--ink);background:#fbfcfd;outline:none;
+  }
+  .field input:focus,.field select:focus{border-color:var(--brand-2);background:#fff}
+  .field input[type=range]{width:100%;accent-color:var(--brand)}
+  .check{display:flex;align-items:center;gap:8px;font-size:12px;color:#3d4a5a;margin-bottom:8px;cursor:pointer}
+  .check input{accent-color:var(--brand);width:14px;height:14px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+  #stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;box-shadow:var(--shadow)}
+  .stat .k{font-size:11px;color:var(--muted)}
+  .stat .v{font-size:19px;font-weight:700;margin-top:2px;letter-spacing:.3px}
+  .stat .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+  .stat .s{font-size:11px;color:#8a97a6;margin-top:2px}
+
+  .table-card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
+  .table-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .table-head .t{font-size:12px;color:var(--muted)}
+  .table-wrap{max-height:calc(100vh - 320px);overflow:auto}
+  table{border-collapse:collapse;width:100%;font-size:11.5px;min-width:1080px}
+  thead th{
+    position:sticky;top:0;background:#f7f9fb;z-index:2;text-align:right;padding:8px 10px;
+    font-weight:600;color:#55616f;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;
+  }
+  thead th:first-child,thead th:nth-child(2){text-align:left}
+  thead th .ar{opacity:.35;font-size:9px;margin-left:2px}
+  thead th.sorted .ar{opacity:1;color:var(--brand)}
+  tbody td{padding:6px 8px;text-align:right;border-bottom:1px solid #eef2f5;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody td:last-child{white-space:normal;text-align:left}
+  tbody td:first-child,tbody td:nth-child(2){text-align:left}
+  tbody tr{cursor:pointer;transition:background .12s}
+  tbody tr:hover{background:#f6faf9}
+  tbody tr.active{background:var(--soft)}
+  .nm{font-weight:600}
+  .cd{color:var(--muted);font-size:11px}
+  .tag{display:inline-block;padding:1px 6px;border-radius:999px;font-size:10.5px;margin-right:4px;background:#eef2f5;color:#5a6878}
+  .tag.hot{background:#fdf1e3;color:#9a5b13}
+  .tag.good{background:var(--soft);color:var(--brand)}
+  .tag.bad{background:#fdeceb;color:var(--bad)}
+  .pos{color:var(--good)}
+  .neg{color:var(--bad)}
+  .dim{color:#9aa6b3}
+  .empty{padding:46px;text-align:center;color:var(--muted)}
+
+  #drawer{
+    position:fixed;top:0;right:0;height:100vh;width:520px;max-width:94vw;background:var(--card);
+    border-left:1px solid var(--line);box-shadow:-12px 0 36px rgba(18,32,48,.12);
+    transform:translateX(104%);transition:transform .22s ease;z-index:30;display:flex;flex-direction:column;
+  }
+  #drawer.open{transform:translateX(0)}
+  .dw-head{padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start}
+  .dw-head h2{margin:0;font-size:17px}
+  .dw-head .meta{color:var(--muted);font-size:12px;margin-top:3px}
+  .x{border:none;background:none;font-size:20px;color:var(--muted);line-height:1;padding:2px 6px}
+  .dw-body{padding:14px 20px 40px;overflow:auto}
+  .block{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+  .block h4{margin:0 0 8px;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+  .block h4 .badge{font-size:11px;background:var(--soft);color:var(--brand);padding:1px 8px;border-radius:999px;font-weight:600}
+  .kv{display:grid;grid-template-columns:1fr auto;gap:5px 10px;font-size:12px}
+  .kv .k{color:var(--muted)}
+  .kv .v{font-variant-numeric:tabular-nums;font-weight:600}
+  .note{font-size:11.5px;color:#8a97a6;margin-top:8px;line-height:1.6}
+  .formula-line{background:#f7f9fb;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px;font-variant-numeric:tabular-nums}
+  .chart{margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  footer{padding:0 26px 26px;color:#93a0ae;font-size:11.5px}
+  @media (max-width:1180px){
+    main{grid-template-columns:1fr}
+    aside{position:static}
+    #stats{grid-template-columns:repeat(2,1fr)}
+    .strategy{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>蓝筹股策略筛选面板</h1>
+    <div class="sub">策略口径：B站「龟龟投资组合理论」三因子 + 回报率估值法 · 数据来源 东方财富</div>
+  </div>
+  <div class="head-right">
+    <span><span class="dot"></span><span id="metaLine">数据加载中…</span></span>
+    <button class="btn" id="refreshBtn">刷新数据</button>
+  </div>
+</header>
+
+<section class="strategy">
+  <div class="s-card" data-card>
+    <h3><span class="no">1</span>商业模式 · 能否看懂</h3>
+    <div class="formula">重复性资本开支低 · 赚真钱 · 竞争格局稳 · 有定价权 · 弱周期</div>
+    <div class="hint">判定口径：收现比（销售收现/营收）≥1、资本开支/经营现金流 &lt;0.3、应收/营收低、毛利率高且稳定、ROE 五年均值高且下限不塌、剔除强周期行业。对应视频《选股因子1：商业模式的个人见解》。</div>
+    <div class="toggle">展开口径 +</div>
+  </div>
+  <div class="s-card" data-card>
+    <h3><span class="no">2</span>穿透回报率</h3>
+    <div class="formula">保守净利润 × 股息支付率 ÷ 市值</div>
+    <div class="hint">只看穿透到股东手上的回报，不看公司账面赚多少。保守净利润取近三年最小值，股息支付率取近五年均值；分红不稳定的公司不适用线性外推。</div>
+    <div class="toggle">展开口径 +</div>
+  </div>
+  <div class="s-card" data-card>
+    <h3><span class="no">3</span>可支配现金结余</h3>
+    <div class="formula">经营现金流 − 资本开支 − 融资成本</div>
+    <div class="hint">会计利润 ≠ 可支配现金。仅适用于资本开支结构稳定、非强周期的商业模式，需与因子1交叉验证，不能单独使用。</div>
+    <div class="toggle">展开口径 +</div>
+  </div>
+  <div class="s-card" data-card>
+    <h3><span class="no">4</span>回报率估值法</h3>
+    <div class="formula">R = 现金回报 + 自然增长 g1 + 积极再投资 g2</div>
+    <div class="hint">V=E/R，盈利能力的资本化。现金回报＝分红率×经营收益率；g1＝营收复合增速（封顶）；g2＝留存比例×ROE。R 需高于资本成本（取 10%）才值得持有。</div>
+    <div class="toggle">展开口径 +</div>
+  </div>
+</section>
+
+<div class="path">
+  <span class="st"><b>组合三步骤</b>① 流动性保障：短融ETF/逆回购 ≥ 半年生活费</span>
+  <span class="ar">→</span>
+  <span class="st">② 现金流打造：用本面板筛出穿透回报 3%+ 的低竞争现金牛</span>
+  <span class="ar">→</span>
+  <span class="st">③ 超额再做高风险：市场极端低位再用宽基/高弹性标的加仓</span>
+</div>
+
+<main>
+  <aside>    <div class="panel">
+      <h2>硬性门槛</h2>
+      <div class="field">
+        <label>总市值 ≥ <b><span id="mcapOut">100</span> 亿</b></label>
+        <input type="number" id="mcapMin" value="100" min="0" step="50" />
+      </div>
+      <label class="check"><input type="checkbox" id="mainboard" checked />仅沪深主板（剔除创业板/科创板/北交所）</label>
+      <label class="check"><input type="checkbox" id="exCyc" checked />剔除强周期行业（煤炭/有色/钢铁/化工等）</label>
+      <label class="check"><input type="checkbox" id="exFin" checked />剔除金融股（银行/保险/证券）</label>
+      <div class="field">
+        <label>年报数据 ≥ <b><span id="yearsOut">4</span> 年</b></label>
+        <input type="number" id="minYears" value="4" min="1" max="5" step="1" />
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>因子1 商业模式</h2>
+      <div class="field">
+        <label>商业模式评分 ≥ <b><span id="scoreOut">50</span></b></label>
+        <input type="range" id="scoreMin" min="0" max="100" value="50" step="5" />
+      </div>
+      <div class="field">
+        <label>资产负债率 ≤ <b><span id="debtOut">70</span>%</b></label>
+        <input type="number" id="debtMax" value="70" min="0" max="100" step="5" />
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>因子2 / 因子3</h2>
+      <div class="field">
+        <label>穿透回报率 ≥ <b><span id="thrOut">2.5</span>%</b></label>
+        <input type="number" id="throughMin" value="2.5" min="0" max="20" step="0.5" />
+      </div>
+      <div class="field">
+        <label>可支配现金结余收益率 ≥ <b><span id="fcfOut">0</span>%</b></label>
+        <input type="number" id="fcfMin" value="0" min="-30" max="30" step="1" />
+      </div>
+      <div class="field">
+        <label>股息支付率 ≥ <b><span id="payOut">25</span>%</b></label>
+        <input type="number" id="payoutMin" value="25" min="0" max="100" step="5" />
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>估值 / 仓位</h2>
+      <div class="field">
+        <label>经营收益率 ≥ <b><span id="coreOut">3</span>%</b></label>
+        <input type="number" id="coreMin" value="3" min="0" max="30" step="0.5" />
+      </div>
+      <div class="field">
+        <label>要求回报率 R ≥ <b><span id="retOut">10</span>%</b></label>
+        <input type="number" id="retMin" value="10" min="0" max="40" step="1" />
+      </div>
+      <div class="field">
+        <label>年化波动率 ≤ <b><span id="volOut">100</span>%</b></label>
+        <input type="number" id="volMax" value="100" min="5" max="120" step="5" />
+      </div>
+      <div class="field">
+        <label>搜索</label>
+        <input type="text" id="search" placeholder="名称 / 代码 / 行业" />
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div id="stats"></div>
+    <div class="table-card">
+      <div class="table-head">
+        <span class="t" id="countLine">—</span>
+        <span class="t" id="indLine"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="tbl">
+          <thead><tr id="thr"></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty" style="display:none">没有符合当前条件的标的，试着放宽穿透回报率或评分门槛。</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  口径为自建近似：保守净利润取近三年最小值，分红率取近五年均值（收购/回购未计入），净现金最多抵扣五成市值。数据仅供研究，不构成投资建议。
+</footer>
+
+<div id="drawer">
+  <div class="dw-head">
+    <div>
+      <h2 id="dwName">—</h2>
+      <div class="meta" id="dwMeta"></div>
+    </div>
+    <button class="x" id="dwClose">×</button>
+  </div>
+  <div class="dw-body" id="dwBody"></div>
+</div>
+
+<script>
+const COLS = [
+  {key:'name',      label:'标的',        w:150, fmt:'name'},
+  {key:'industry',  label:'行业',        w:96,  fmt:'text'},
+  {key:'mcap_yi',   label:'市值(亿)',    fmt:'num0'},
+  {key:'pe',        label:'PE',          fmt:'num1'},
+  {key:'div_yield', label:'股息率%',      fmt:'num1'},
+  {key:'payout_avg',label:'分红率%',      fmt:'pct1'},
+  {key:'roe_avg',   label:'ROE5年%',     fmt:'num1'},
+  {key:'model_score',label:'商业模式',    fmt:'num0'},
+  {key:'through_yield',label:'穿透回报%', fmt:'num1'},
+  {key:'fcf_yield', label:'现金结余%',    fmt:'num1'},
+  {key:'core_yield',label:'经营收益率%',  fmt:'num1'},
+  {key:'ret_R',     label:'要求回报R%',   fmt:'num1'},
+  {key:'vol_1y',    label:'波动率/仓位',  fmt:'volpos'},
+  {key:'tags',      label:'标签',        fmt:'tags', w:200}
+];
+
+const state = {rows:[], meta:{}, sort:{key:'model_score', dir:-1}, selected:null};
+
+const $ = id => document.getElementById(id);
+const val = id => { const e=$(id); return e.type==='checkbox' ? e.checked : (e.value==='' ? null : Number(e.value)); };
+const n = (v,d=1) => (v===null||v===undefined||isNaN(v)) ? '—' : Number(v).toFixed(d);
+const pct = (v,d=1) => (v===null||v===undefined||isNaN(v)) ? '—' : (Number(v)*100).toFixed(d)+'%';
+const cls = (v, th) => v==null ? 'dim' : (v>=th ? 'pos' : 'neg');
+
+function bindLabels(){
+  const pairs = [['mcapMin','mcapOut',0],['minYears','yearsOut',0],['scoreMin','scoreOut',0],
+                 ['debtMax','debtOut',0],['throughMin','thrOut',1],['fcfMin','fcfOut',0],
+                 ['payoutMin','payOut',0],['coreMin','coreOut',1],['retMin','retOut',0],['volMax','volOut',0]];
+  pairs.forEach(([a,b,d])=>{
+    const src=$(a), out=$(b);
+    const sync=()=>{ out.textContent = d? Number(src.value).toFixed(d) : src.value; };
+    src.addEventListener('input', sync); sync();
+  });
+}
+
+function buildHead(){
+  const tr = $('thr');
+  tr.innerHTML = COLS.map(c=>`<th data-key="${c.key}" style="${c.w?('min-width:'+c.w+'px'):''}">${c.label}<span class="ar">▼</span></th>`).join('');
+  tr.querySelectorAll('th').forEach(th=>{
+    th.addEventListener('click', ()=>{
+      const k = th.dataset.key;
+      if (state.sort.key===k) state.sort.dir *= -1;
+      else state.sort = {key:k, dir: (k==='name'||k==='industry'||k==='tags')?1:-1};
+      render();
+    });
+  });
+}
+
+function applyFilters(){
+  const f = {
+    mcap: val('mcapMin'), mainboard: val('mainboard'), exCyc: val('exCyc'), exFin: val('exFin'),
+    years: val('minYears'), score: val('scoreMin'), debt: val('debtMax'),
+    through: val('throughMin'), fcf: val('fcfMin'), payout: val('payoutMin'),
+    core: val('coreMin'), ret: val('retMin'), vol: val('volMax'),
+    q: ($('search').value||'').trim()
+  };
+  return state.rows.filter(r=>{
+    if (r.mcap_yi < f.mcap) return false;
+    if (f.mainboard && !r.is_mainboard) return false;
+    if (f.exCyc && r.is_cyclical) return false;
+    if (f.exFin && r.is_financial) return false;
+    if (r.years_count < f.years) return false;
+    if (r.model_score == null || r.model_score < f.score) return false;
+    if (r.debt_ratio != null && r.debt_ratio > f.debt) return false;
+    if (r.through_yield == null || r.through_yield < f.through) return false;
+    if (r.fcf_yield == null || r.fcf_yield < f.fcf) return false;
+    if (r.payout_avg == null || r.payout_avg*100 < f.payout) return false;
+    if (r.core_yield != null && r.core_yield < f.core) return false;
+    if (r.ret_R == null || r.ret_R < f.ret) return false;
+    if (r.vol_1y != null && r.vol_1y > f.vol) return false;
+    if (f.q){
+      const s = (r.name+' '+r.code+' '+r.industry).toLowerCase();
+      if (!s.includes(f.q.toLowerCase())) return false;
+    }
+    return true;
+  });
+}
+
+function sortRows(rows){
+  const k = state.sort.key, d = state.sort.dir;
+  return rows.slice().sort((a,b)=>{
+    let x=a[k], y=b[k];
+    if (k==='tags'){ x=(x||'').length; y=(y||'').length; }
+    if (x==null && y==null) return 0;
+    if (x==null) return 1;
+    if (y==null) return -1;
+    if (typeof x==='string'||typeof y==='string') return String(x).localeCompare(String(y),'zh')*d;
+    return (x-y)*d;
+  });
+}
+
+function cell(r, c){
+  const v = r[c.key];
+  switch(c.fmt){
+    case 'name': return `<div class="nm">${r.name||''}</div><div class="cd">${r.code}</div>`;
+    case 'text': return `<span class="dim">${r.industry||'—'}</span>`;
+    case 'pct1': return v==null?'<span class="dim">—</span>':pct(v,0);
+    case 'volpos':
+      if (v==null) return '<span class="dim">—</span>';
+      return `${n(v,0)}% <span class="dim">/ ${r.pos_cap==null?'—':r.pos_cap+'%'}</span>`;
+    case 'tags': return (v? v.split(','):[]).map(t=>{
+        const hot = ['表面高估机会','强周期','低估值陷阱'].includes(t);
+        const good = ['三因子优选','现金奶牛','稳定分红','派息稳定'].includes(t);
+        return `<span class="tag ${hot?'hot':(good?'good':'')}">${t}</span>`;
+      }).join('') || '<span class="dim">—</span>';
+    default:
+      if (v==null) return '<span class="dim">—</span>';
+      if (c.key==='through_yield'||c.key==='fcf_yield'||c.key==='core_yield'||c.key==='ret_R')
+        return `<span class="${v>0?'pos':'neg'}">${n(v,1)}</span>`;
+      return n(v, c.fmt==='num0'?0:1);
+  }
+}
+
+function renderStats(rows){
+  const avg = (k)=>{ const a=rows.map(r=>r[k]).filter(v=>v!=null&&!isNaN(v)); return a.length? a.reduce((x,y)=>x+y,0)/a.length : null; };
+  const inds = {};
+  rows.forEach(r=>{ inds[r.industry]=(inds[r.industry]||0)+1; });
+  const top = Object.entries(inds).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const conc = rows.length? Math.round((top[0]? top[0][1]:0)/rows.length*100) : 0;
+  $('stats').innerHTML = `
+    <div class="stat"><div class="k">命中标的</div><div class="v">${rows.length}<small>只</small></div>
+      <div class="s">全样本 ${state.rows.length} 只</div></div>
+    <div class="stat"><div class="k">平均穿透回报率</div><div class="v">${n(avg('through_yield'))}<small>%</small></div>
+      <div class="s">股东到手口径</div></div>
+    <div class="stat"><div class="k">平均要求回报 R</div><div class="v">${n(avg('ret_R'))}<small>%</small></div>
+      <div class="s">需高于 10% 资本成本</div></div>
+    <div class="stat"><div class="k">行业集中度</div><div class="v">${conc}<small>%</small></div>
+      <div class="s">${top[0]? top[0][0]:'—'} · 警惕单一敞口</div></div>`;
+  $('countLine').textContent = rows.length ? `当前条件命中 ${rows.length} 只` : '当前条件无命中';
+  $('indLine').textContent = top.length ? '行业分布：' + top.map(([k,v])=>`${k} ${v}`).join(' · ') : '';
+}
+
+function render(){
+  const rows = sortRows(applyFilters());
+  renderStats(rows);
+  document.querySelectorAll('#thr th').forEach(th=>{
+    const on = th.dataset.key===state.sort.key;
+    th.classList.toggle('sorted', on);
+    th.querySelector('.ar').textContent = on ? (state.sort.dir===1?'▲':'▼') : '▼';
+  });
+  $('tbody').innerHTML = rows.map(r=>`<tr data-code="${r.code}" class="${r.code===state.selected?'active':''}">
+      ${COLS.map(c=>`<td>${cell(r,c)}</td>`).join('')}
+    </tr>`).join('');
+  $('empty').style.display = rows.length ? 'none' : 'block';
+  $('tbody').querySelectorAll('tr').forEach(tr=>{
+    tr.addEventListener('click', ()=> openDrawer(tr.dataset.code));
+  });
+}
+
+function barChart(r){
+  const years = [2021,2022,2023,2024,2025];
+  const rev = years.map(y=>r['rev_'+y]==null?null:r['rev_'+y]/1e8);
+  const np  = years.map(y=>r['np_'+y]==null?null:r['np_'+y]/1e8);
+  const roe = years.map(y=>r['roe_'+y]);
+  const max = Math.max(...rev.filter(v=>v!=null), ...np.filter(v=>v!=null), 1);
+  const W=460,H=140,padL=34,padB=22,bw=15,gap=6,step=(W-padL-8)/years.length;
+  let bars='';
+  years.forEach((y,i)=>{
+    const x0 = padL + i*step + 6;
+    const h1 = rev[i]==null?0:(rev[i]/max)*(H-padB-14);
+    const h2 = np[i]==null?0:(np[i]/max)*(H-padB-14);
+    bars += `<rect x="${x0}" y="${H-padB-h1}" width="${bw}" height="${h1}" fill="#12907f" rx="2"></rect>`;
+    bars += `<rect x="${x0+bw+gap}" y="${H-padB-h2}" width="${bw}" height="${h2}" fill="#b9cecb" rx="2"></rect>`;
+    bars += `<text x="${x0+bw+gap/2}" y="${H-8}" font-size="9.5" fill="#8a97a6" text-anchor="middle">${y}</text>`;
+    const rv = roe[i]==null? '' : roe[i].toFixed(0);
+    bars += `<text x="${x0+bw+gap/2}" y="${H-padB-Math.max(h1,h2)-4}" font-size="9" fill="#0d6b60" text-anchor="middle">${rv}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" class="chart">
+    <line x1="${padL-4}" y1="${H-padB}" x2="${W-4}" y2="${H-padB}" stroke="#e2e8ee"></line>
+    <text x="0" y="16" font-size="9.5" fill="#8a97a6">亿元</text>
+    ${bars}
+  </svg>
+  <div class="note">绿柱＝营业收入，浅柱＝归母净利润，柱顶数字＝当年加权 ROE。
+  ${years.map((y,i)=>`<span style="margin-right:6px">${y}: ${rev[i]==null?'—':rev[i].toFixed(0)}/${np[i]==null?'—':np[i].toFixed(0)}</span>`).join('')}</div>`;
+}
+
+function openDrawer(code){
+  const r = state.rows.find(x=>x.code===code);
+  if (!r) return;
+  state.selected = code;
+  $('dwName').textContent = r.name;
+  $('dwMeta').innerHTML = `${r.code} · ${r.industry} · 市值 ${n(r.mcap_yi,0)} 亿 · PE ${n(r.pe,1)} · PB ${n(r.pb,2)}`;
+  const el = [];
+  el.push(`<div class="block">
+    <h4>因子1 · 商业模式 <span class="badge">${n(r.model_score,0)} 分</span></h4>
+    <div class="kv">
+      <span class="k">ROE 五年均值 / 最低</span><span class="v">${n(r.roe_avg)}% / ${n(r.roe_min)}%</span>
+      <span class="k">毛利率均值 / 波动</span><span class="v">${n(r.gm_avg)}% / ${n(r.gm_std)}</span>
+      <span class="k">收现比（销售收现/营收）</span><span class="v ${r.cash_ratio>=1?'pos':'neg'}">${n(r.cash_ratio,2)}</span>
+      <span class="k">资本开支/经营现金流</span><span class="v ${r.capex_ratio<0.3?'pos':'neg'}">${n(r.capex_ratio,2)}</span>
+      <span class="k">应收账款/营业收入</span><span class="v">${pct(r.ar_ratio,2)}</span>
+      <span class="k">资产负债率</span><span class="v">${n(r.debt_ratio)}%</span>
+      <span class="k">周期性</span><span class="v">${r.is_cyclical?'<span class="neg">强周期</span>':'弱周期/非周期'}</span>
+    </div>
+    <div class="note">口径：赚真钱（收现比高、应收低）、重复性资本开支低、毛利率体现定价权、ROE 下限不塌说明不是靠加杠杆冲高。</div>
+  </div>`);
+  el.push(`<div class="block">
+    <h4>因子2 · 穿透回报率 <span class="badge">${n(r.through_yield)}%</span></h4>
+    <div class="formula-line">保守净利润 ${n(r.np_cons_yi,1)} 亿 × 分红率 ${pct(r.payout_avg,0)} ÷ 市值 ${n(r.mcap_yi,0)} 亿 = ${n(r.through_yield)}%</div>
+    <div class="kv" style="margin-top:8px">
+      <span class="k">近一年股息率</span><span class="v">${n(r.div_yield)}%</span>
+      <span class="k">五年分红率均值 / 波动</span><span class="v">${pct(r.payout_avg,0)} / ${n(r.payout_std,2)}</span>
+      <span class="k">有分红记录年份</span><span class="v">${r.payout_years||0} 年</span>
+    </div>
+    <div class="note">保守净利润取近三年最小值；分红率波动大（>0.1）说明派息不稳定，线性外推要打折。</div>
+  </div>`);
+  el.push(`<div class="block">
+    <h4>因子3 · 可支配现金结余 <span class="badge">${n(r.fcf_yield)}%</span></h4>
+    <div class="formula-line">(经营现金流 − 资本开支 − 融资成本) ÷ 市值 = ${n(r.fcf_yield)}%</div>
+    <div class="kv" style="margin-top:8px">
+      <span class="k">净现金（货币资金−有息负债）</span><span class="v">${n(r.net_cash_yi,1)} 亿</span>
+      <span class="k">经营现金流 / 净利润（5年）</span><span class="v">${n(r.ocf_to_np,2)}</span>
+      <span class="k">营收五年复合增速</span><span class="v">${n(r.rev_cagr)}%</span>
+    </div>
+    <div class="note">单年现金结余会受资本开支节奏影响，必须结合因子1判断可否线性外推。</div>
+  </div>`);
+  el.push(`<div class="block">
+    <h4>估值 · 回报率分解 <span class="badge">R = ${n(r.ret_R)}%</span></h4>
+    <div class="kv">
+      <span class="k">核心业务市值（扣净现金）</span><span class="v">${n(r.core_mcap_yi,0)} 亿</span>
+      <span class="k">经营收益率（保守利润/核心市值）</span><span class="v ${r.core_yield>=8?'pos':'neg'}">${n(r.core_yield)}%</span>
+      <span class="k">现金回报（分红率×经营收益率）</span><span class="v">${n(r.cash_return)}%</span>
+      <span class="k">自然增长 g1（营收增速，封顶）</span><span class="v">${n(r.g1)}%</span>
+      <span class="k">积极再投资 g2（留存×ROE）</span><span class="v">${n(r.g2)}%</span>
+    </div>
+    <div class="formula-line">R = ${n(r.cash_return)}% + ${n(r.g1)}% + ${n(r.g2)}% = <b>${n(r.ret_R)}%</b>（资本成本按 10% 计）</div>
+    <div class="note">g2 属于“积极再投资回报”，需要 ROIC 高于资本成本才成立；若公司 ROE 靠杠杆堆出来，应下调 g2。</div>
+  </div>`);
+  el.push(`<div class="block">
+    <h4>五年经营轨迹</h4>${barChart(r)}
+  </div>`);
+  el.push(`<div class="block">
+    <h4>仓位建议 · 弹性差</h4>
+    <div class="kv">
+      <span class="k">近一年年化波动率</span><span class="v">${n(r.vol_1y,0)}%</span>
+      <span class="k">弹性分层</span><span class="v">${r.elasticity||'未计算'}</span>
+      <span class="k">单只仓位上限</span><span class="v">${r.pos_cap==null?'—':r.pos_cap+'%'}</span>
+    </div>
+    <div class="note">弹性差原则：波动率越高（弹性越大），单只仓位上限越低；市场整体估值高位时压低组合弹性，低位时提高弹性。同一行业/同一风险敞口需合并计算上限。</div>
+  </div>`);
+  $('dwBody').innerHTML = el.join('');
+  $('drawer').classList.add('open');
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.toggle('active', tr.dataset.code===code));
+}
+
+function closeDrawer(){ $('drawer').classList.remove('open'); state.selected=null;
+  document.querySelectorAll('#tbody tr').forEach(tr=>tr.classList.remove('active')); }
+
+async function load(){
+  const res = await fetch('/api/data');
+  if (!res.ok){ const j = await res.json().catch(()=>({})); alert(j.error||'数据加载失败'); return; }
+  const js = await res.json();
+  state.rows = js.rows;
+  state.meta = js.meta||{};
+  $('metaLine').textContent = `数据日期 ${state.meta.trade_date||'—'} · 生成于 ${state.meta.generated_at||'—'} · ${state.rows.length} 只`;
+  render();
+}
+
+async function refresh(){
+  const btn = $('refreshBtn');
+  btn.disabled = true; btn.textContent = '抓取中…';
+  await fetch('/api/refresh', {method:'POST'});
+  const timer = setInterval(async ()=>{
+    const s = await (await fetch('/api/status')).json();
+    if (!s.running){
+      clearInterval(timer);
+      btn.disabled=false; btn.textContent='刷新数据';
+      await load();
+      if (s.returncode && s.returncode!==0) alert('抓取失败：\n'+s.log);
+    }
+  }, 4000);
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  bindLabels(); buildHead();
+  ['mcapMin','minYears','mainboard','exCyc','exFin','scoreMin','debtMax','throughMin','fcfMin',
+   'payoutMin','coreMin','retMin','volMax'].forEach(id=>{
+    $(id).addEventListener('input', render);
+    $(id).addEventListener('change', render);
+  });
+  $('search').addEventListener('input', render);
+  $('dwClose').addEventListener('click', closeDrawer);
+  $('drawer').addEventListener('click', e=>{ if(e.target.id==='drawer') closeDrawer(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); });
+  document.querySelectorAll('[data-card]').forEach(c=>{
+    c.querySelector('.toggle').addEventListener('click', ()=>{
+      c.classList.toggle('open');
+      c.querySelector('.toggle').textContent = c.classList.contains('open') ? '收起口径 −' : '展开口径 +';
+    });
+  });
+  $('refreshBtn').addEventListener('click', refresh);
+  load();
+});
+</script>
+</body>
+</html>
